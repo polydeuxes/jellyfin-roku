@@ -343,10 +343,17 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
     end for
 
     ' AUDIO CODECS
+    preferredAudio = globalUserSettings["playback.preferredAudioCodec"]
+    ' AAC is opt-in for video. Probe it only when explicitly selected.
+    if preferredAudio = "aac" then audioCodecs.push("aac")
     for each container in transcodingContainers
         for each codec in audioCodecs
             if di.CanDecodeAudio({ Codec: codec, Container: container }).result
-                supportedAudio[container].push(codec)
+                if codec = preferredAudio
+                    supportedAudio[container].unshift(codec)
+                else
+                    supportedAudio[container].push(codec)
+                end if
             end if
         end for
     end for
@@ -418,11 +425,6 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
         mp4Array.Conditions = [getMaxHeightArray(), getMaxWidthArray()]
     end if
 
-    ' add user-selected preferred codec to the front of the list
-    if globalUserSettings["playback.preferredAudioCodec"] <> "auto"
-        tsArray.AudioCodec = globalUserSettings["playback.preferredAudioCodec"] + "," + tsArray.AudioCodec
-        mp4Array.AudioCodec = globalUserSettings["playback.preferredAudioCodec"] + "," + mp4Array.AudioCodec
-    end if
 
     transcodingProfiles.push(tsArray)
     transcodingProfiles.push(mp4Array)

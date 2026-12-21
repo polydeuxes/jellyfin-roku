@@ -200,10 +200,9 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
     di = CreateObject("roDeviceInfo")
 
     transcodingContainers = ["mp4", "ts"]
-    ' use strings to preserve order
-    mp4AudioCodecs = "AC3"
+    ' Keep the preference order of codecs supported in each HLS container.
+    supportedAudio = { mp4: [], ts: [] }
     mp4VideoCodecs = isStringEqual(videoCodec, "h264") ? string.EMPTY : "h264"
-    tsAudioCodecs = "AC3"
     tsVideoCodecs = isStringEqual(videoCodec, "h264") ? string.EMPTY : "h264"
 
     ' does the users setup support surround sound?
@@ -347,11 +346,7 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
     for each container in transcodingContainers
         for each codec in audioCodecs
             if di.CanDecodeAudio({ Codec: codec, Container: container }).result
-                if container = "mp4"
-                    mp4AudioCodecs = mp4AudioCodecs + "," + codec
-                else if container = "ts"
-                    tsAudioCodecs = tsAudioCodecs + "," + codec
-                end if
+                supportedAudio[container].push(codec)
             end if
         end for
     end for
@@ -397,7 +392,7 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
         "Context": "Streaming",
         "Protocol": "hls",
         "Type": "Video",
-        "AudioCodec": tsAudioCodecs,
+        "AudioCodec": supportedAudio.ts.Join(","),
         "VideoCodec": tsVideoCodecs,
         "MaxAudioChannels": maxAudioChannels,
         "MinSegments": 1,
@@ -409,7 +404,7 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
         "Context": "Streaming",
         "Protocol": "hls",
         "Type": "Video",
-        "AudioCodec": mp4AudioCodecs,
+        "AudioCodec": supportedAudio.mp4.Join(","),
         "VideoCodec": mp4VideoCodecs,
         "MaxAudioChannels": maxAudioChannels,
         "MinSegments": 1,

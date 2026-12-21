@@ -200,10 +200,9 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
     di = CreateObject("roDeviceInfo")
 
     transcodingContainers = ["mp4", "ts"]
-    ' use strings to preserve order
-    mp4AudioCodecs = string.EMPTY
+    ' Keep the preference order of codecs supported in each HLS container.
+    supportedAudio = { mp4: [], ts: [] }
     mp4VideoCodecs = isStringEqual(videoCodec, "h264") ? string.EMPTY : "h264"
-    tsAudioCodecs = string.EMPTY
     tsVideoCodecs = isStringEqual(videoCodec, "h264") ? string.EMPTY : "h264"
 
     ' does the users setup support surround sound?
@@ -344,20 +343,20 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
     end for
 
     ' AUDIO CODECS
+    preferredAudio = globalUserSettings["playback.preferredAudioCodec"]
+    ' AAC is opt-in for video. Probe it only when explicitly selected.
+    if preferredAudio = "aac" then audioCodecs.push("aac")
     for each container in transcodingContainers
         for each codec in audioCodecs
             if di.CanDecodeAudio({ Codec: codec, Container: container }).result
-                if container = "mp4"
-                    mp4AudioCodecs = mp4AudioCodecs + "," + codec
-                else if container = "ts"
-                    tsAudioCodecs = tsAudioCodecs + "," + codec
+                if codec = preferredAudio
+                    supportedAudio[container].unshift(codec)
+                else
+                    supportedAudio[container].push(codec)
                 end if
             end if
         end for
     end for
-    ' drop the leading comma
-    mp4AudioCodecs = mp4AudioCodecs.Mid(1)
-    tsAudioCodecs = tsAudioCodecs.Mid(1)
 
     ' add aac to TranscodingProfile for stereo audio
     ' NOTE: multichannel aac is not supported. only decode to stereo on some devices
@@ -400,7 +399,7 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
         "Context": "Streaming",
         "Protocol": "hls",
         "Type": "Video",
-        "AudioCodec": tsAudioCodecs,
+        "AudioCodec": supportedAudio.ts.Join(","),
         "VideoCodec": tsVideoCodecs,
         "MaxAudioChannels": maxAudioChannels,
         "MinSegments": 1,
@@ -412,7 +411,7 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
         "Context": "Streaming",
         "Protocol": "hls",
         "Type": "Video",
-        "AudioCodec": mp4AudioCodecs,
+        "AudioCodec": supportedAudio.mp4.Join(","),
         "VideoCodec": mp4VideoCodecs,
         "MaxAudioChannels": maxAudioChannels,
         "MinSegments": 1,
@@ -426,11 +425,6 @@ function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
         mp4Array.Conditions = [getMaxHeightArray(), getMaxWidthArray()]
     end if
 
-    ' add user-selected preferred codec to the front of the list
-    if globalUserSettings["playback.preferredAudioCodec"] <> "auto"
-        tsArray.AudioCodec = globalUserSettings["playback.preferredAudioCodec"] + "," + tsArray.AudioCodec
-        mp4Array.AudioCodec = globalUserSettings["playback.preferredAudioCodec"] + "," + mp4Array.AudioCodec
-    end if
 
     transcodingProfiles.push(tsArray)
     transcodingProfiles.push(mp4Array)

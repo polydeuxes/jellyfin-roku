@@ -1849,8 +1849,10 @@ end sub
 
 sub processStillWatchingPopup(selectedPopupButton as string)
     if isStringEqual(selectedPopupButton, tr("Yes, continue"))
+        nextPosition = m.global.queueManager.callFunc("getNextPosition")
+        if nextPosition < 0 then return
         m.global.sceneManager.callFunc("clearPreviousScene")
-        m.global.queueManager.callFunc("moveForward")
+        m.global.queueManager.callFunc("moveForward", nextPosition)
         m.global.queueManager.callFunc("playQueue")
     end if
     if isStringEqual(selectedPopupButton, tr("No, stop playback"))

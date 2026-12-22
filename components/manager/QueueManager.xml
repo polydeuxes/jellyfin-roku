@@ -51,6 +51,7 @@
     <function name="getPreferredAudioTrackName" />
     <function name="setPreferredAudioTrackName" />
     <function name="setSelectedAudioStreamIndex" />
+    <function name="resetCurrentStartingPoint" />
     <function name="setTopStartingPoint" />
     <function name="setPosition" />
     <function name="setPrerollStatus" />

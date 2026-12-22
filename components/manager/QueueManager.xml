@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="QueueManager" extends="Group">
   <interface>
+    <field id="loopMode" type="string" value="" />
+    <function name="cycleLoopMode" />
+    <function name="getNextPosition" />
     <function name="clear" />
     <function name="clearHold" />
     <function name="deleteAtIndex" />

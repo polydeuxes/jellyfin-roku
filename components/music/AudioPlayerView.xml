@@ -6,7 +6,7 @@
 
     <LayoutGroup translation="[100, 780]" layoutDirection="horiz" horizAlignment="left" itemSpacings="[10]">
       <Poster id="shuffleIndicator" width="50" height="50" uri="pkg:/images/icons/shuffleIndicator-off.png" opacity="0" />
-      <Poster id="loopIndicator" width="50" height="50" uri="pkg:/images/icons/loopIndicator-off.png" opacity="0" />
+      <Poster id="loopIndicator" width="50" height="50" uri="pkg:/images/icons/loopindicator-off.png" opacity="0" />
     </LayoutGroup>
 
     <Text id="positionTimestamp" width="100" height="25" font="font:SmallestSystemFont" translation="[100,868]" color="#999999" text="0:00" />
@@ -166,8 +166,8 @@
 
     <!-- Preload selected icons to prevent flicker -->
     <Poster width="0" height="0" uri="pkg:/images/icons/shuffleIndicator-on.png" visible="false" />
-    <Poster width="0" height="0" uri="pkg:/images/icons/loopIndicator-on.png" visible="false" />
-    <Poster width="0" height="0" uri="pkg:/images/icons/loopIndicator1-on.png" visible="false" />
+    <Poster width="0" height="0" uri="pkg:/images/icons/loopindicator-on.png" visible="false" />
+    <Poster width="0" height="0" uri="pkg:/images/icons/loopindicator1-on.png" visible="false" />
   </children>
   <interface>
     <field id="state" type="string" />

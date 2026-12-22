@@ -789,3 +789,9 @@ function scaleMaskSize(size as integer) as integer
 
     return size
 end function
+
+function loopIcon(mode as string) as string
+    if mode = "one" then return "pkg:/images/icons/loopindicator1-on.png"
+    if mode = "all" then return "pkg:/images/icons/loopindicator-on.png"
+    return "pkg:/images/icons/loopindicator-off.png"
+end function

@@ -131,7 +131,7 @@ sub setupAudioNode()
     m.global.audioPlayer.observeFieldScoped("position", "audioPositionChanged")
     m.global.audioPlayer.observeFieldScoped("bufferingStatus", "bufferPositionChanged")
     m.global.audioPlayer.observeFieldScoped("audioData", "onAudioDataChanged")
-    m.global.audioPlayer.observeFieldScoped("loopmode", "setLoopButtonImage")
+    m.global.queueManager.observeFieldScoped("loopmode", "setLoopButtonImage")
     m.global.audioPlayer.observeFieldScoped("state", "onAudioPlayerStateChanged")
 end sub
 
@@ -140,7 +140,7 @@ sub unobserveAll()
     m.global.audioPlayer.unobserveFieldScoped("position")
     m.global.audioPlayer.unobserveFieldScoped("bufferingStatus")
     m.global.audioPlayer.unobserveFieldScoped("audioData")
-    m.global.audioPlayer.unobserveFieldScoped("loopmode")
+    m.global.queueManager.unobserveFieldScoped("loopmode")
     m.global.audioPlayer.unobserveFieldScoped("state")
 end sub
 
@@ -408,29 +408,13 @@ function previousClicked() as boolean
 end function
 
 function loopClicked() as boolean
-
-    if m.global.audioPlayer.loopMode = ""
-        m.global.audioPlayer.loopMode = "all"
-    else if m.global.audioPlayer.loopMode = "all"
-        m.global.audioPlayer.loopMode = "one"
-    else
-        m.global.audioPlayer.loopMode = ""
-    end if
-
+    m.global.queueManager.callFunc("cycleLoopMode")
     return true
 end function
 
 sub setLoopButtonImage()
-    if m.global.audioPlayer.loopMode = "all"
-        m.loopIndicator.opacity = "1"
-        m.loopIndicator.uri = "pkg:/images/icons/loopIndicator-on.png"
-    else if m.global.audioPlayer.loopMode = "one"
-        m.loopIndicator.opacity = "1"
-        m.loopIndicator.uri = "pkg:/images/icons/loopIndicator1-on.png"
-    else
-        m.loopIndicator.opacity = "0"
-        m.loopIndicator.uri = "pkg:/images/icons/loopIndicator-off.png"
-    end if
+    m.loopIndicator.opacity = m.global.queueManager.loopMode = "" ? "0" : "1"
+    m.loopIndicator.uri = loopIcon(m.global.queueManager.loopMode)
 end sub
 
 function nextClicked() as boolean
@@ -913,7 +897,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
                             displayMiniPlayer()
                         end if
 
-                        m.global.audioPlayer.loopMode = ""
+                        m.global.queueManager.loopMode = ""
                         data = {
                             selectionType: "album",
                             id: currentItem.AlbumId
@@ -929,7 +913,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
                             if m.playlistTypeCount > 1
                                 m.global.queueManager.callFunc("clear")
                                 m.global.audioPlayer.control = "stop"
-                                m.global.audioPlayer.loopMode = ""
+                                m.global.queueManager.loopMode = ""
                             else
                                 displayMiniPlayer()
                             end if
@@ -970,7 +954,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
                         if m.playlistTypeCount > 1
                             m.global.queueManager.callFunc("clear")
                             m.global.audioPlayer.control = "stop"
-                            m.global.audioPlayer.loopMode = ""
+                            m.global.queueManager.loopMode = ""
                         else
                             displayMiniPlayer()
                         end if
@@ -986,7 +970,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
                             if m.playlistTypeCount > 1
                                 m.global.queueManager.callFunc("clear")
                                 m.global.audioPlayer.control = "stop"
-                                m.global.audioPlayer.loopMode = ""
+                                m.global.queueManager.loopMode = ""
                             else
                                 displayMiniPlayer()
                             end if

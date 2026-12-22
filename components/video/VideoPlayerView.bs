@@ -104,6 +104,8 @@ sub init()
     m.progressBarGroup = m.osd.findNode("progressBarGroup")
 
     m.playbackTimer = m.top.findNode("playbackTimer")
+    m.repeatEndTimer = m.top.findNode("repeatEndTimer")
+    m.repeatEndTimer.observeField("fire", "checkRepeatEnd")
     m.bufferCheckTimer = m.top.findNode("bufferCheckTimer")
     m.bufferStuckTimer = m.top.findNode("bufferStuckTimer")
     m.buffer100Count = 0
@@ -519,6 +521,17 @@ sub handleShowCastCrewPopupAction()
     m.castPopup.callFunc("showCast", m.castPeople)
 end sub
 
+sub handleToggleRepeatAction()
+    if m.top.content.live then return
+    m.global.queueManager.callFunc("cycleLoopMode")
+    ' The periodic progress timer is stopped while paused.
+    if m.playReported and isStringEqual(m.top.state, MediaPlaybackState.PAUSED)
+        ReportPlayback()
+    end if
+    armRepeatEndCheck()
+    if m.global.queueManager.loopMode = "one" then hideNextItem()
+end sub
+
 ' onOSDAction: Process action events from OSD to their respective handlers
 '
 sub onOSDAction()
@@ -546,6 +559,11 @@ sub onOSDAction()
 
     if action = "chapterlist"
         handleChapterListAction()
+        return
+    end if
+
+    if action = "togglerepeat"
+        handleToggleRepeatAction()
         return
     end if
 
@@ -1273,6 +1291,7 @@ sub hideNextItem()
 end sub
 
 sub displayNextItem()
+    if m.global.queueManager.loopMode = "one" then return
     ' Disable for mixed playlists
     if m.global.queueManager.callFunc("getQueueUniqueTypes").count() <> 1 then return
 
@@ -1403,6 +1422,7 @@ end sub
 
 ' When Video Player state changes
 sub onPositionChanged()
+    if m.global.queueManager.loopMode <> "" then armRepeatEndCheck()
     if not m.playbackTestComplete
         if m.attemptDirectPlaySetting
             if not m.isTranscoded
@@ -1444,6 +1464,43 @@ sub onPositionChanged()
     end if
     ' Only update live TV trackers if content is live, to avoid unnecessary calls
     if m.top.content.live then updateLiveTvTrackers()
+end sub
+
+' A direct-play decoder can stay "playing" without sending finished.
+function atRepeatEnd() as boolean
+    if not isValid(m.top.content) then return false
+    if m.top.content.live or m.osd.isSeeking or m.top.state <> MediaPlaybackState.PLAYING then return false
+    return m.top.duration > 0 and m.top.position > 0 and Abs(m.top.duration - m.top.position) <= 1
+end function
+
+sub armRepeatEndCheck()
+    if not atRepeatEnd() then return
+    if not repeatingCurrentVideo() then return
+    if m.repeatEndTimer.control = "start" and m.repeatEndPosition = m.top.position then return
+    m.repeatEndTimer.control = "stop"
+    m.repeatEndPosition = m.top.position
+    m.repeatEndTimer.control = "start"
+end sub
+
+sub checkRepeatEnd()
+    m.repeatEndTimer.control = "stop"
+    if not atRepeatEnd() or m.top.position <> m.repeatEndPosition then return
+    if not repeatingCurrentVideo() then return
+    replayCurrentVideo()
+end sub
+
+function repeatingCurrentVideo() as boolean
+    if m.global.queueManager.loopMode = "" or m.top.content.live then return false
+    return m.global.queueManager.callFunc("getNextPosition") = m.global.queueManager.callFunc("getPosition")
+end function
+
+sub replayCurrentVideo()
+    if m.top.returnOnStop or m.top.content.live then return
+    m.global.queueManager.callFunc("resetCurrentStartingPoint")
+    m.top.control = VideoControl.STOP
+    m.LoadMetaDataTask.itemId = m.top.id
+    m.LoadMetaDataTask.observeField("content", "onVideoContentLoaded")
+    m.LoadMetaDataTask.control = TaskControl.RUN
 end sub
 
 sub bufferStuckAt100Check()
@@ -1494,6 +1551,7 @@ sub onState(msg)
     ' Roku only holds off the screensaver for video it is showing, so a stream without
     ' video (e.g. a radio station on a Live TV channel) would get the screensaver
     m.top.disableScreenSaver = isStringEqual(m.top.state, MediaPlaybackState.PLAYING)
+    m.repeatEndTimer.control = "stop"
 
     if isValid(m.captionTask)
         m.captionTask.playerState = m.top.state + m.top.globalCaptionMode
@@ -1612,6 +1670,7 @@ sub onState(msg)
         end if
         m.playbackTimer.control = "start"
         m.osd.isSeeking = false
+        if m.global.queueManager.loopMode <> "" then armRepeatEndCheck()
         ' If this is a LiveTV session and we haven't yet set the Live TV Start Time (to ignore rebuffering/retries) then set the Live TV Start Time
         if m.top.content.live and m.osd.liveTvStartTime = 0
             setLiveTvValues()
@@ -1637,6 +1696,7 @@ sub onState(msg)
         m.playbackTimer.control = "stop"
         ReportPlayback("stop")
         m.playReported = false
+        if repeatingCurrentVideo() then replayCurrentVideo()
     end if
 end sub
 

@@ -29,6 +29,7 @@
       <IconButton id="videoPlayPause" padding="35" icon="pkg:/images/icons/play.png" height="65" width="100" />
       <IconButton id="chapterNext" padding="16" icon="pkg:/images/icons/nextChapter.png" height="65" width="100" />
       <IconButton id="itemNext" padding="35" icon="pkg:/images/icons/itemNext.png" height="65" width="100" />
+      <IconButton id="toggleRepeat" padding="15" height="65" width="100" />
     </ButtonGroup>
 
     <ExpandingLabel

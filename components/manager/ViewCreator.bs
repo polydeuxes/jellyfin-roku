@@ -371,6 +371,10 @@ sub onStateChange()
     end if
 
     if LCase(m.view.state) = "finished"
+        ' The player handles repeating the current item without replacing the view.
+        if m.view.isSubtype("VideoPlayerView") and not m.view.content.live
+            if m.global.queueManager.callFunc("getNextPosition") = m.global.queueManager.callFunc("getPosition") then return
+        end if
         if isValid(m.view.returnOnStop)
             if m.view.returnOnStop then return
         end if
@@ -395,12 +399,12 @@ sub onStateChange()
 
                 ' Playback completed, return user to previous screen
                 m.global.sceneManager.callFunc("popScene")
-                m.global.audioPlayer.loopMode = ""
+                return
             end if
         end if
 
-        ' If there is something next in the queue, play it
-        if m.global.queueManager.callFunc("getPosition") < m.global.queueManager.callFunc("getCount") - 1
+        nextPosition = m.global.queueManager.callFunc("getNextPosition")
+        if nextPosition >= 0
             stillwatchingPopupInactivityTime = chainLookupReturn(m.global.session, "user.settings.stillwatchingPopupInactivityTime", "0")
             if stillwatchingPopupInactivityTime <> "0"
                 stillwatchingPopupInactivityTime = stillwatchingPopupInactivityTime.ToInt()
@@ -419,7 +423,7 @@ sub onStateChange()
             end if
 
             m.global.sceneManager.callFunc("clearPreviousScene")
-            m.global.queueManager.callFunc("moveForward")
+            m.global.queueManager.callFunc("moveForward", nextPosition)
             m.global.queueManager.callFunc("playQueue")
             return
         end if
@@ -445,7 +449,6 @@ sub onStateChange()
 
         ' Playback completed, return user to previous screen
         m.global.sceneManager.callFunc("popScene")
-        m.global.audioPlayer.loopMode = ""
     else if LCase(m.view.state) = "stopped"
         if isValid(m.voiceInputTask)
             m.voiceInputTask.nowPlayingData = { title: string.EMPTY, contentType: string.EMPTY } ' clear before stopping

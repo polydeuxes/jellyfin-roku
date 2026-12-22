@@ -33,6 +33,7 @@ end sub
 
 ' Clear all content from play queue
 sub clear()
+    m.top.loopMode = ""
     m.episodeToShowAtFinish = string.EMPTY
     m.isPlaying = false
     m.queue = []
@@ -103,10 +104,36 @@ sub moveBack()
     m.position--
 end sub
 
+sub cycleLoopMode()
+    if m.top.loopMode = ""
+        m.top.loopMode = "all"
+    else if m.top.loopMode = "all"
+        m.top.loopMode = "one"
+    else
+        m.top.loopMode = ""
+    end if
+end sub
+
+' Only natural completion repeats. Manual skip still uses moveForward.
+function getNextPosition() as integer
+    current = getCurrentItem()
+    if not isValid(current) then return -1
+    allowRepeat = getItemType(current) <> "tvchannel"
+    if allowRepeat and m.top.loopMode = "one" then return m.position
+    if m.position + 1 < getCount() then return m.position + 1
+    if allowRepeat and m.top.loopMode = "all" then return 0
+    return -1
+end function
+
 ' Move queue position ahead one
-sub moveForward()
+sub moveForward(target = invalid as dynamic)
     setForceTranscode(PlaybackMethod.PLAYNORMALLY)
-    m.position++
+    if target = invalid
+        m.position++
+    else
+        m.position = target
+        resetCurrentStartingPoint()
+    end if
 end sub
 
 ' getPreviousItemTitleAndIcon: Return the title and icon of the previous item in the queue
@@ -417,7 +444,7 @@ end sub
 
 ' Reset queue items back to original, unshuffled order
 sub resetQueueItemOrder()
-    set(m.originalQueue)
+    set(m.originalQueue, true)
 end sub
 
 ' Return original, unshuffled queue
@@ -447,7 +474,7 @@ sub shuffleQueueItems()
         itemIDArray.Unshift(temp)
     end if
 
-    set(itemIDArray)
+    set(itemIDArray, true)
 end sub
 
 ' Return the fitst item in the play queue
@@ -456,8 +483,10 @@ function top()
 end function
 
 ' Replace play queue with passed array
-sub set(items)
+sub set(items, preserveLoop = false as boolean)
+    mode = m.top.loopMode
     clear()
+    if preserveLoop then m.top.loopMode = mode
     for each item in items
         m.queue.push(item)
         m.queueTypes.push(getItemType(item))
@@ -472,6 +501,12 @@ end function
 ' Set episode ID to show when current episode ends
 sub setEpisodeToShowAtFinish(episodeID)
     m.episodeToShowAtFinish = episodeID
+end sub
+
+' Replay the selected occurrence, even when several entries share an id.
+sub resetCurrentStartingPoint()
+    item = getCurrentItem()
+    if isValid(item) then item.startingPoint = 0&
 end sub
 
 ' Set starting point for top item in the queue

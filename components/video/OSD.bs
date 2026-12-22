@@ -62,6 +62,9 @@ sub init()
     m.top.observeField("progressPercentage", "onProgressPercentageChanged")
     m.top.observeField("progressDuration", "onChaptersChanged")
     m.top.observeField("live", "onChaptersChanged")
+    m.top.observeField("live", "updateRepeatButton")
+    m.global.queueManager.observeFieldScoped("loopMode", "updateRepeatButton")
+    updateRepeatButton()
     m.top.observeField("playbackState", "onPlaybackStateChanged")
     m.top.observeField("videoEndingTime", "setVideoEndingTime")
 
@@ -360,6 +363,12 @@ sub onPlaybackSpeedChanged()
     if not isValid(showSpeedMenu) then return
 
     showSpeedMenu.text = `${m.top.playbackSpeed}x`
+end sub
+
+sub updateRepeatButton()
+    button = m.top.findNode("toggleRepeat")
+    button.visible = not m.top.live
+    button.icon = loopIcon(m.global.queueManager.loopMode)
 end sub
 
 ' onNextItemTitleTextChanged: Handler for changes to m.top.nextItemTitleText param.

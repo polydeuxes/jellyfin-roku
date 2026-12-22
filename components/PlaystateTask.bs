@@ -22,6 +22,9 @@ sub PlaystateUpdate()
 end sub
 
 function PlaystateDefaults(params = {} as object)
+    repeatMode = "RepeatNone"
+    if m.global.queueManager.loopMode = "all" then repeatMode = "RepeatAll"
+    if m.global.queueManager.loopMode = "one" then repeatMode = "RepeatOne"
     new_params = {
         '"CanSeek": false
         '"Item": "{}", ' TODO!
@@ -34,7 +37,7 @@ function PlaystateDefaults(params = {} as object)
         '"SubtitleStreamIndex": 0,
         "IsPaused": false,
         '"IsMuted": false,
-        "PositionTicks": 0
+        "PositionTicks": 0,
         '"PlaybackStartTimeTicks": 0,
         '"VolumeLevel": 100,
         '"Brightness": 100,
@@ -42,7 +45,7 @@ function PlaystateDefaults(params = {} as object)
         '"PlayMethod": "DirectStream"
         '"LiveStreamId": "",
         '"PlaySessionId": "",
-        '"RepeatMode": "RepeatNone"
+        "RepeatMode": repeatMode
     }
 
     paramsArray = params.items()

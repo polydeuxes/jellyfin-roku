@@ -54,22 +54,13 @@ sub audioStateChanged()
         m.playReported = false
         ReportPlayback(reportedPlaybackState)
 
-        ' User has enabled single song loop, play current song again
-        if m.top.loopMode = "one"
-            playAction()
-            return
-        end if
-
-        ' Play next item in the queue
-        if m.global.queueManager.callFunc("getPosition") < m.global.queueManager.callFunc("getCount") - 1
-            playNext()
-            return
-        end if
-
-        ' User has enabled loop for entire song queue, move back to first song
-        if m.top.loopMode = "all"
-            m.global.queueManager.callFunc("setPosition", -1)
-            playNext()
+        nextPosition = m.global.queueManager.callFunc("getNextPosition")
+        if nextPosition >= 0
+            if nextPosition = m.global.queueManager.callFunc("getPosition")
+                playAction()
+            else
+                playNext(nextPosition)
+            end if
             return
         end if
 
@@ -175,29 +166,29 @@ sub ReportPlayback(state = "update" as string)
     playstateTask.control = TaskControl.RUN
 end sub
 
-sub playNext()
-    currentQueuePosition = m.global.queueManager.callFunc("getPosition")
-    if m.global.queueManager.callFunc("getPosition") >= m.global.queueManager.callFunc("getCount") - 1 then return
+sub playNext(nextPosition = invalid as dynamic)
+    if nextPosition = invalid then nextPosition = m.global.queueManager.callFunc("getPosition") + 1
+    if nextPosition >= m.global.queueManager.callFunc("getCount") then return
 
     playlistTypeCount = m.global.queueManager.callFunc("getQueueUniqueTypes").count()
 
     if playlistTypeCount > 1
 
-        nextItem = m.global.queueManager.callFunc("getItemByIndex", currentQueuePosition + 1)
+        nextItem = m.global.queueManager.callFunc("getItemByIndex", nextPosition)
         nextItemType = m.global.queueManager.callFunc("getItemType", nextItem)
 
         if nextItemType <> "audio"
             m.top.control = "stop"
 
             m.global.sceneManager.callFunc("clearPreviousScene")
-            m.global.queueManager.callFunc("moveForward")
+            m.global.queueManager.callFunc("moveForward", nextPosition)
             m.global.queueManager.callFunc("playQueue")
             return
         end if
     end if
 
-    m.global.queueManager.callFunc("moveForward")
-    m.top.id = m.global.queueManager.callFunc("getCurrentItem").id
+    m.global.queueManager.callFunc("moveForward", nextPosition)
+    loadCurrentAudioItem()
 end sub
 
 sub playPrevious()
@@ -208,7 +199,7 @@ sub playPrevious()
 
     if playlistTypeCount > 1
 
-        previousItem = m.global.queueManager.callFunc("getItemByIndex", currentQueuePosition + 1)
+        previousItem = m.global.queueManager.callFunc("getItemByIndex", currentQueuePosition - 1)
         previousItemType = m.global.queueManager.callFunc("getItemType", previousItem)
 
         if previousItemType <> "audio"
@@ -222,5 +213,15 @@ sub playPrevious()
     end if
 
     m.global.queueManager.callFunc("moveBack")
-    m.top.id = m.global.queueManager.callFunc("getCurrentItem").id
+    loadCurrentAudioItem()
+end sub
+
+sub loadCurrentAudioItem()
+    itemId = m.global.queueManager.callFunc("getCurrentItem").id
+    ' Adjacent copies of a recording do not trigger the id observer.
+    if m.top.id = itemId
+        changeAudioStreamContent()
+    else
+        m.top.id = itemId
+    end if
 end sub
